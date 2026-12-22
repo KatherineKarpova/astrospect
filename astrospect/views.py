@@ -154,7 +154,7 @@ def chart_display_context(chart_context, chart_svg, has_birth_time):
                     'Exalted' if 'exalted' in planet['essential_dignity']
                     else 'Debilitated' if 'debilitated' in planet['essential_dignity']
                     else 'Own sign' if 'own sign' in planet['essential_dignity']
-                    else ''
+                    else 'No Special Dignity'
                 ),
             }
             for planet in chart_context['planets']
