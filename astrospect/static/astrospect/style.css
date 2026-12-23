@@ -19,6 +19,8 @@
     --field-border: rgba(211, 205, 225, 0.42);
     --display: "Sahitya", Georgia, serif;
     --text: "Mukta", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    /* how much larger a page draws than the base; the chart page sets its own */
+    --page-scale: 1;
 }
 
 * {
@@ -27,6 +29,14 @@
 
 html {
     background: var(--night);
+}
+
+/* the chart page reads a step larger than the index. its sizes are in rem, and the parts
+   that follow the screen width are multiplied by the same scale, so the wheel, the type
+   and the spacing all grow by 15% together. */
+html.chart-root {
+    --page-scale: 1.15;
+    font-size: calc(100% * var(--page-scale));
 }
 
 body.site-shell {
@@ -75,9 +85,9 @@ body.index-shell::before {
 }
 
 .page-wrap {
-    width: min(100% - 2.5rem, 1040px);
+    width: min(100% - 2.5rem, 65rem);
     margin: 0 auto;
-    padding: clamp(3rem, 8vw, 6rem) 0 4rem;
+    padding: clamp(3rem, calc(8vw * var(--page-scale)), 6rem) 0 4rem;
 }
 
 /* type */
@@ -100,7 +110,7 @@ h1 {
 
 h2 {
     margin: 0;
-    font-size: clamp(1.75rem, 3vw, 2.2rem);
+    font-size: clamp(1.75rem, calc(3vw * var(--page-scale)), 2.2rem);
     letter-spacing: -0.005em;
 }
 
@@ -522,8 +532,11 @@ button:disabled {
     margin: 0.55rem auto 0;
 }
 
+/* the person's name keeps its size while the rest of the chart page grows: the heading's
+   rem ends are divided by the page scale, which undoes the larger root */
 .chart-page .page-heading h1 {
     margin-bottom: 1.1rem;
+    font-size: clamp(calc(2.75rem / var(--page-scale)), 7vw, calc(5.1rem / var(--page-scale)));
 }
 
 .birth-time-status {
@@ -547,7 +560,7 @@ button:disabled {
 }
 
 .chart-display .chart-wheel {
-    width: min(100%, 800px);
+    width: min(100%, 50rem);
 }
 
 .chart-wheel {
@@ -576,7 +589,7 @@ button:disabled {
     grid-auto-flow: column;
     align-items: baseline;
     justify-content: center;
-    column-gap: clamp(1.5rem, 5vw, 3.75rem);
+    column-gap: clamp(1.5rem, calc(5vw * var(--page-scale)), 3.75rem);
     row-gap: 0.1rem;
     padding: 0;
     border: 0;
@@ -624,7 +637,7 @@ button:disabled {
 .placement-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: clamp(1.5rem, 4vw, 3rem);
+    column-gap: clamp(1.5rem, calc(4vw * var(--page-scale)), 3rem);
     border-bottom: 1px solid var(--hairline);
 }
 
@@ -825,7 +838,7 @@ button:disabled {
 
 .chat {
     margin: 0 0 3rem;
-    padding: clamp(1.5rem, 4vw, 2.75rem);
+    padding: clamp(1.5rem, calc(4vw * var(--page-scale)), 2.75rem);
     border: 1px solid var(--hairline);
     border-radius: 1.5rem;
     background: rgba(32, 37, 88, 0.5);
@@ -914,6 +927,14 @@ button:disabled {
     color: var(--ivory);
 }
 
+/* below this width the wheel already spans the page and cannot grow, so the chart page keeps
+   the base size there and its type stays in the same ratio to the wheel */
+@media (max-width: 1000px) {
+    html.chart-root {
+        --page-scale: 1;
+    }
+}
+
 @media (max-width: 700px) {
     /* the form fills a small screen, so no nebula; only the finer stars sit behind the text */
     body.site-shell::before,
@@ -987,7 +1008,7 @@ button:disabled {
 
 @media (max-width: 480px) {
     .page-wrap {
-        width: min(100% - 1.5rem, 1040px);
+        width: min(100% - 1.5rem, 65rem);
     }
 
     .date-fields {
