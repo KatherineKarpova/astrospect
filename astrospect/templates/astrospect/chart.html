@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 {% load static %}
 {% load astrology_tags %}
-<html lang="en">
+<html lang="en" class="chart-root">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600&family=Sahitya:wght@400;700&display=swap">
-    <link rel="stylesheet" href="{% static 'astrospect/style.css' %}?v=20261223-night-sky">
+    <link rel="stylesheet" href="{% static 'astrospect/style.css' %}?v=20261223-larger-chart">
 
     <title>{{ chart_name|default:"Your Birth Chart" }}</title>
     
