@@ -22,6 +22,7 @@ from astrospect.services import (
     calculate_daily_sign_changes,
     generate_chart_svg,
     resolve_birthplace,
+    style_chart_svg,
 )
 from astrospect.views import (
     PLACEMENT_SUMMARY_VERSION,
@@ -607,17 +608,42 @@ class TraditionalChartContextTests(TestCase):
             chart_svg.return_value.makeWheelOnlyTemplate.return_value = svg
             result = generate_chart_svg(object(), show_houses=True)
 
-        self.assertIn("viewBox='40 40 500 500'", result)
+        self.assertIn("viewBox='-10 -10 600 570'", result)
         self.assertIn("x='51.54' y='292.69'>1</tspan>", result)
         self.assertNotIn("1st House", result)
         self.assertNotIn("Whole-sign house labels", result)
         self.assertNotIn("textPath", result)
-        self.assertIn("--kerykeion-chart-color-zodiac-bg-0: #e7b493", result)
-        self.assertIn("--kerykeion-chart-color-zodiac-icon-0: #a35428", result)
-        self.assertIn("--kerykeion-chart-color-houses-radix-line: #57544d", result)
-        self.assertIn("--kerykeion-chart-color-zodiac-radix-ring-0: #57544d", result)
-        self.assertIn("--kerykeion-chart-color-zodiac-transit-ring-0: #57544d", result)
-        self.assertIn("--kerykeion-chart-color-saturn: #a35428", result)
+        self.assertIn("--kerykeion-chart-color-zodiac-bg-0: #e0a050", result)
+        self.assertIn("--kerykeion-chart-color-zodiac-icon-0: #f5c879", result)
+        self.assertIn("--kerykeion-chart-color-houses-radix-line: #efe5d3", result)
+        self.assertIn("--kerykeion-chart-color-zodiac-radix-ring-0: #efe5d3", result)
+        self.assertIn("--kerykeion-chart-color-zodiac-transit-ring-0: #efe5d3", result)
+        self.assertIn("--kerykeion-chart-color-saturn: #f5c879", result)
+
+    def test_chart_saved_with_the_old_colors_is_shown_with_the_night_colors(self):
+        old_svg = (
+            "<svg viewBox='40 40 500 500' "
+            "style='background-color: var(--kerykeion-chart-color-paper-1)'>"
+            "<style>:root { --kerykeion-chart-color-paper-1: #ffffff; "
+            "--kerykeion-chart-color-house-number: #292824; }</style>"
+            "<g kr:node='Main_Content' transform='translate(50,50)'>"
+            "<g kr:node='HouseNumber'><text style='fill: #292824; font-size: 14px; "
+            "font-family: sans-serif'><tspan x='51.54' y='292.69'>1</tspan></text></g>"
+            "<g kr:node='ChartPoint' kr:house='Fifth_House' kr:sign='Ari' "
+            "kr:slug='Saturn' style='--kerykeion-chart-color-saturn: #a35428'></g>"
+            "</g></svg>"
+        )
+        result = style_chart_svg(old_svg)
+
+        self.assertIn("viewBox='-10 -10 600 570'", result)
+        self.assertIn("background-color: transparent", result)
+        self.assertIn("--kerykeion-chart-color-paper-1: #151a40", result)
+        self.assertIn("x='51.54' y='292.69'>1</tspan>", result)
+        self.assertNotIn("#292824", result)
+        self.assertNotIn("#a35428", result)
+        self.assertEqual(result.count(" style='--kerykeion-chart-color-sun"), 1)
+        self.assertEqual(result.count("class='wheel-ground'"), 1)
+        self.assertEqual(style_chart_svg(result), result)
 
 
 class ChartPagePlacementTests(TestCase):

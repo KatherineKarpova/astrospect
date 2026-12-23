@@ -69,7 +69,7 @@ ANGLE_LABELS = {
     "Imum_Coeli": "IC · Imum Coeli",
 }
 
-PLACEMENT_SUMMARY_VERSION = 8
+PLACEMENT_SUMMARY_VERSION = 9
 
 
 # prepare the labels and placement details shown on the chart page.
@@ -140,9 +140,7 @@ def chart_display_context(chart_context, chart_svg, has_birth_time):
             if chart_context.get("daily_sign_changes")
             else ""
         ),
-        'chat_enabled': bool(
-            settings.AI_API_KEY and settings.AI_BASE_URL and settings.AI_MODEL
-        ),
+        'chat_enabled': ai_configured(),
         'planet_placements': [
             {
                 **planet,

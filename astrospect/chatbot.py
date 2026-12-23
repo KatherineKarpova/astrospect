@@ -227,7 +227,7 @@ def summarize_placement(chart_context, placement):
     raw_content = choice.message.content
     if choice.finish_reason == "length":
         logger.warning("Chat reply was cut off: usage=%s", completion.usage)
-        raise ValueError("The answer was too long. Please try a narrower question.")
+        raise ValueError("The summary was cut off. Please try again.")
     if not isinstance(raw_content, str) or not raw_content.strip():
         logger.warning(
             "Empty placement summary: finish_reason=%s usage=%s has_reasoning=%s",
@@ -344,7 +344,9 @@ def ask_chart_guide(
 
     choice = completion.choices[0]
     raw_content = choice.message.content
-
+    if choice.finish_reason == "length":
+        logger.warning("Chat reply was cut off: usage=%s", completion.usage)
+        raise ValueError("The answer was too long. Please try a narrower question.")
     if not raw_content:
         logger.warning(
             "Empty chat reply: finish_reason=%s usage=%s",
@@ -362,6 +364,9 @@ def ask_chart_guide(
     if not isinstance(reply["reflection"], str):
         reply["reflection"] = ""
     reply["answer"] = clean_chat_text(reply["answer"])
+    if not reply["answer"]:
+        logger.warning("Blank chat answer after cleaning: %r", raw_content[:200])
+        raise ValueError("The AI did not return an answer. Please try again.")
     reply["reflection"] = clean_chat_text(reply["reflection"])
     source_ids = reply.get("source_ids")
     if not isinstance(source_ids, list):
@@ -542,7 +547,7 @@ def build_chart_context(
             else:
                 house_number = HOUSE_NUMBERS.get(planet.house)
             house = houses_by_number.get(house_number)
-
+        sign = sign_names[planet.sign_num]
         dignities = [
             condition
             for condition, signs in PLANET_DIGNITIES[name].items()
