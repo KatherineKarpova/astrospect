@@ -6,7 +6,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <link rel="stylesheet" href="{% static 'astrospect/style.css' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600&family=Sahitya:wght@400;700&display=swap">
+    <link rel="stylesheet" href="{% static 'astrospect/style.css' %}?v=20261223-night-sky">
 
     <title>{{ chart_name|default:"Your Birth Chart" }}</title>
     
@@ -17,7 +20,7 @@
             <header class="page-heading">
                 <p class="eyebrow">{{ chart_zodiac_label }} · {{ chart_house_system_label }} chart</p>
                 <h1>{{ chart_name|default:"Your Birth Chart" }}</h1>
-                <p>Tap a placement and see what it might spark for you.</p>
+                <p>Tap a placement and see what resonates with you.</p>
                 <p>Think of astrology as a lens for self-reflection, not science or fact.</p>
                 {% if chat_enabled %}<a class="text-link" href="#chart-guide">Curious what else your chart might bring up? Ask the chart guide ↓</a>{% endif %}
             </header>
@@ -34,7 +37,7 @@
                 <section class="chart-display">
 
                 <div class="chart-wheel">
-                    {{ chart_svg|safe }}
+                    {{ chart_svg|night_wheel|safe }}
                 </div>
                 <aside class="chart-key">
                     <p class="eyebrow">The chart frame</p>
@@ -43,8 +46,6 @@
                     <p>{{ chart_zodiac_label }}</p>
                     <h3>Houses</h3>
                     <p>{% if has_house_data %}{{ chart_house_system_label }}.{% else %}Not shown because birthplace and birth time are both needed.{% endif %}</p>
-                    <h3>Planets</h3>
-                    <p>The seven traditional planets</p>
                 </aside>
 
             </section>
@@ -54,7 +55,6 @@
 
             <section class="placements-card">
                 <div class="section-heading">
-                    <p class="eyebrow">The seven traditional planets</p>
                     <h2>Planet placements</h2>
                     <p class="section-intro">The selected zodiac determines each sign; {{ chart_house_system_label|lower }} houses, when available, describe where a planet’s topics unfold.</p>
                     {% if not has_house_data and has_birth_time %}
@@ -88,7 +88,6 @@
             {% if has_house_data %}
                 <section class="placements-card">
                     <div class="section-heading">
-                        <p class="eyebrow">Four chart angles</p>
                         <h2>Angles</h2>
                     </div>
                     <div class="placement-list">

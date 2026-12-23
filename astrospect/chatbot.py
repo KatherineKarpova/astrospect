@@ -43,6 +43,24 @@ HOUSE_NUMBERS = {
     name: number for number, name in enumerate(HOUSE_NAMES, start=1)
 }
 
+# names the model may naturally use for each angle.
+PLACEMENT_LABELS = {
+    "Ascendant": ("Ascendant", "rising", "Lagna"),
+    "Medium_Coeli": ("Midheaven", "Medium Coeli", "MC"),
+    "Imum_Coeli": ("Imum Coeli", "IC"),
+}
+
+# what the relationship is between each planet and different signs
+PLANET_DIGNITIES = {
+    "Sun": {"own sign": {"Leo"}, "exalted": {"Aries"}, "debilitated": {"Libra"}},
+    "Moon": {"own sign": {"Cancer"}, "exalted": {"Taurus"}, "debilitated": {"Scorpio"}},
+    "Mercury": {"own sign": {"Gemini", "Virgo"}, "exalted": {"Virgo"}, "debilitated": {"Pisces"}},
+    "Venus": {"own sign": {"Taurus", "Libra"}, "exalted": {"Pisces"}, "debilitated": {"Virgo"}},
+    "Mars": {"own sign": {"Aries", "Scorpio"}, "exalted": {"Capricorn"}, "debilitated": {"Cancer"}},
+    "Jupiter": {"own sign": {"Sagittarius", "Pisces"}, "exalted": {"Cancer"}, "debilitated": {"Capricorn"}},
+    "Saturn": {"own sign": {"Capricorn", "Aquarius"}, "exalted": {"Libra"}, "debilitated": {"Aries"}},
+}
+
 PLACEMENT_SUMMARY_PROMPT = """Write a concise, personalized explanation of the supplied chart placement.
 Use only the supplied chart facts and the approved ancient Jyotisha text(s).
 Use the supplied zodiac and house system; never substitute or assume another.
@@ -63,7 +81,7 @@ placement:
   fact. Explain its role using the supplied house system. Do not assign it
   planetary dignity.
 - Descendant: explain the supplied sign as a traditional lens on partnership
-  and one-to-one relating, and that it marks the 7th-house axis opposite Lagna.
+  and one-to-one relating, and that it marks the 7th-house axis.
 - Medium_Coeli: explain the supplied sign as a lens on public contribution or
   vocation, and state its calculated house; do not assume it is in house 10.
 - Imum_Coeli: explain the supplied sign as a lens on home, roots, and private
@@ -207,6 +225,9 @@ def summarize_placement(chart_context, placement):
     )
     choice = completion.choices[0]
     raw_content = choice.message.content
+    if choice.finish_reason == "length":
+        logger.warning("Chat reply was cut off: usage=%s", completion.usage)
+        raise ValueError("The summary was cut off. Please try again.")
     if not isinstance(raw_content, str) or not raw_content.strip():
         logger.warning(
             "Empty placement summary: finish_reason=%s usage=%s has_reasoning=%s",
@@ -233,11 +254,15 @@ def summarize_placement(chart_context, placement):
                 flags=re.IGNORECASE,
             )
         )
-    if (
-        not summary
-        or not re.search(rf"\b{re.escape(placement_name)}\b", summary, re.IGNORECASE)
-        or not re.search(rf"\b{re.escape(placement_sign)}\b", summary, re.IGNORECASE)
-    ):
+    labels = PLACEMENT_LABELS.get(placement_name, (placement_name,))
+    has_name = any(
+        re.search(rf"\b{re.escape(label)}\b", summary, re.IGNORECASE)
+        for label in labels
+    )
+    has_sign = re.search(rf"\b{re.escape(placement_sign)}\b", summary, re.IGNORECASE)
+
+    if not summary or not has_name or not has_sign:
+        logger.warning("Using fallback summary for %s", placement_name)
         summary = _placement_summary_fallback(placement, chart_context)
 
     return {
@@ -319,7 +344,9 @@ def ask_chart_guide(
 
     choice = completion.choices[0]
     raw_content = choice.message.content
-
+    if choice.finish_reason == "length":
+        logger.warning("Chat reply was cut off: usage=%s", completion.usage)
+        raise ValueError("The answer was too long. Please try a narrower question.")
     if not raw_content:
         logger.warning(
             "Empty chat reply: finish_reason=%s usage=%s",
@@ -337,6 +364,9 @@ def ask_chart_guide(
     if not isinstance(reply["reflection"], str):
         reply["reflection"] = ""
     reply["answer"] = clean_chat_text(reply["answer"])
+    if not reply["answer"]:
+        logger.warning("Blank chat answer after cleaning: %r", raw_content[:200])
+        raise ValueError("The AI did not return an answer. Please try again.")
     reply["reflection"] = clean_chat_text(reply["reflection"])
     source_ids = reply.get("source_ids")
     if not isinstance(source_ids, list):
@@ -409,26 +439,6 @@ def build_chart_context(
         "Sun", "Mercury", "Venus", "Mars",
         "Jupiter", "Saturn", "Saturn", "Jupiter",
     ]
-
-    own_signs = {
-        "Sun": {"Leo"},
-        "Moon": {"Cancer"},
-        "Mercury": {"Gemini", "Virgo"},
-        "Venus": {"Taurus", "Libra"},
-        "Mars": {"Aries", "Scorpio"},
-        "Jupiter": {"Sagittarius", "Pisces"},
-        "Saturn": {"Capricorn", "Aquarius"},
-    }
-    # Traditional Jyotisha sign conditions: own sign, exaltation, and fall.
-    exaltations = {
-        "Sun": "Aries",
-        "Moon": "Taurus",
-        "Mercury": "Virgo",
-        "Venus": "Pisces",
-        "Mars": "Capricorn",
-        "Jupiter": "Cancer",
-        "Saturn": "Libra",
-    }
 
     planet_names = [
         "Sun", "Moon", "Mercury", "Venus",
@@ -537,17 +547,12 @@ def build_chart_context(
             else:
                 house_number = HOUSE_NUMBERS.get(planet.house)
             house = houses_by_number.get(house_number)
-
         sign = sign_names[planet.sign_num]
-        exalted_sign = exaltations[name]
-        fall_sign = sign_names[(sign_names.index(exalted_sign) + 6) % 12]
-        dignities = []
-        if sign in own_signs[name]:
-            dignities.append("own sign")
-        if sign == exalted_sign:
-            dignities.append("exalted")
-        if sign == fall_sign:
-            dignities.append("debilitated")
+        dignities = [
+            condition
+            for condition, signs in PLANET_DIGNITIES[name].items()
+            if sign in signs
+        ]
         context["planets"].append({
             "name": name,
             "sign": sign,
