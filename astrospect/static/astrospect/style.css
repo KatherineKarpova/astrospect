@@ -31,9 +31,9 @@ html {
     background: var(--night);
 }
 
-/* the chart page reads a step larger than the index. its sizes are in rem, and the parts
-   that follow the screen width are multiplied by the same scale, so the wheel, the type
-   and the spacing all grow by 15% together. */
+/* the chart page reads a step larger than the index. its type and spacing are in rem, and its
+   fixed widths and the sizes that follow the screen width are multiplied by the same scale,
+   so the wheel, the type and the spacing all grow by 15% together. */
 html.chart-root {
     --page-scale: 1.15;
     font-size: calc(100% * var(--page-scale));
@@ -85,7 +85,7 @@ body.index-shell::before {
 }
 
 .page-wrap {
-    width: min(100% - 2.5rem, 65rem);
+    width: min(100% - 2.5rem, calc(1040px * var(--page-scale)));
     margin: 0 auto;
     padding: clamp(3rem, calc(8vw * var(--page-scale)), 6rem) 0 4rem;
 }
@@ -560,7 +560,7 @@ button:disabled {
 }
 
 .chart-display .chart-wheel {
-    width: min(100%, 50rem);
+    width: min(100%, calc(800px * var(--page-scale)));
 }
 
 .chart-wheel {
@@ -927,8 +927,8 @@ button:disabled {
     color: var(--ivory);
 }
 
-/* below this width the wheel already spans the page and cannot grow, so the chart page keeps
-   the base size there and its type stays in the same ratio to the wheel */
+/* the larger wheel needs about 1000px of window (920px plus the page margins); below that the
+   chart page keeps the base size, so its type stays in the same ratio to the wheel */
 @media (max-width: 1000px) {
     html.chart-root {
         --page-scale: 1;
@@ -1008,7 +1008,7 @@ button:disabled {
 
 @media (max-width: 480px) {
     .page-wrap {
-        width: min(100% - 1.5rem, 65rem);
+        width: min(100% - 1.5rem, 1040px);
     }
 
     .date-fields {
